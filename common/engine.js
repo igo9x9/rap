@@ -147,7 +147,7 @@ phina.define("MainScene", {
         this.mainButtonPressMode = "start";
       }
     }.bind(this);
-    this.hitButton.onpush = function() {
+    this.hitButton.onpointstart = function() {
       this.handleMainButton(this.mainButtonPressMode);
     }.bind(this);
 
