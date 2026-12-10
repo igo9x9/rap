@@ -6,7 +6,8 @@ const NOTE_TRAVEL_MS = SONG_DATA.noteTravelMs || 1800;
 const HIT_WINDOW_MS = SONG_DATA.hitWindowMs || 230;
 const NOTE_START_X = 500;
 const JUDGE_X = 282;
-const MOUTH_TALK_MS = SONG_DATA.mouthTalkMs || 750;
+// const MOUTH_TALK_MS = SONG_DATA.mouthTalkMs || 750;
+const MOUTH_TALK_MS = SONG_DATA.mouthTalkMs || 1100;
 const MOUTH_OPEN_MIN_MS = 70;
 const MOUTH_OPEN_MAX_MS = 140;
 const MOUTH_CLOSED_MIN_MS = 90;
@@ -338,6 +339,14 @@ phina.define("MainScene", {
         Sprite(event.image)
           .addChildTo(this.visualLayer)
           .setPosition(320, 300);
+
+        // 歌詞画像を追加したタイミングで口パク開始
+        if (
+          event.action === "add" &&
+          event.image.startsWith("lyric")
+        ) {
+          this.startMouthTalk(elapsedSec * 1000);
+        }
       }
 
       this.nextVisualIndex++;
@@ -427,8 +436,8 @@ phina.define("MainScene", {
       this.noteSprites = this.noteSprites.filter(function(note) {
         return note !== nearest;
       });
-      this.startMouthTalk(elapsedMs);
       this.showHitRipple();
+      this.startMouthTalk(elapsedMs);
       this.messageLabel.text = "GOOD!";
       this.judgeCircle.tweener.clear()
         .to({ scaleX: 1.24, scaleY: 1.24 }, 70)
