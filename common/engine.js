@@ -201,6 +201,7 @@ phina.define("MainScene", {
   },
 
   handleMainButton: function() {
+    this.animatePushButton();
 
     // プレイ中はPUSH
     if (this.playing && !this.gameOver) {
@@ -376,6 +377,31 @@ phina.define("MainScene", {
     });
   },
 
+  // 入力直後の押し込み感。ボタンの役割にかかわらず短く反応する。
+  animatePushButton: function() {
+    this.hitButton.tweener.clear();
+    this.hitButton.scaleX = 0.90;
+    this.hitButton.scaleY = 0.90;
+    this.hitButton.tweener
+      .to({ scaleX: 1, scaleY: 1 }, 100, "easeOutQuad");
+  },
+
+  // GOOD時、判定位置から黄色い輪が広がって消える。
+  showHitRipple: function() {
+    const ring = CircleShape({
+      radius: 34,
+      fill: "rgba(255,255,255,0)",
+      stroke: "#f4d35e",
+      strokeWidth: 7,
+    }).addChildTo(this).setPosition(JUDGE_X, 700);
+    ring.alpha = 0.95;
+    ring.scaleX = 0.65;
+    ring.scaleY = 0.65;
+    ring.tweener
+      .to({ scaleX: 1.9, scaleY: 1.9, alpha: 0 }, 220, "easeOutQuad")
+      .call(function() { ring.remove(); });
+  },
+
   tryHit: function() {
     if (!this.playing || this.gameOver) return;
 
@@ -402,6 +428,7 @@ phina.define("MainScene", {
         return note !== nearest;
       });
       this.startMouthTalk(elapsedMs);
+      this.showHitRipple();
       this.messageLabel.text = "GOOD!";
       this.judgeCircle.tweener.clear()
         .to({ scaleX: 1.24, scaleY: 1.24 }, 70)
