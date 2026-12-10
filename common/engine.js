@@ -148,7 +148,7 @@ phina.define("MainScene", {
       }
     }.bind(this);
     this.hitButton.onpointstart = function() {
-      this.handleMainButton(this.mainButtonPressMode);
+      this.handleMainButton();
     }.bind(this);
 
     this.messageLabel = Label({
@@ -200,24 +200,23 @@ phina.define("MainScene", {
 
   },
 
-  handleMainButton: function(capturedMode) {
+  handleMainButton: function() {
 
-    // GAME OVER直後の連打による誤RETRYを防ぐ
-    if (this.gameOver && performance.now() < this.retryUnlockTime) {
-      return;
-    }
-
-    const mode = capturedMode || (this.playing && !this.gameOver ? "push" : (this.gameOver ? "retry" : "start"));
-
-    if (mode === "push") {
+    // プレイ中はPUSH
+    if (this.playing && !this.gameOver) {
       this.tryHit();
       return;
     }
 
-    // retry/startは、押し始めた時点からその状態だった場合だけ開始する。
-    if (!this.playing) {
-      this.startGame();
+    // GAME OVER直後はRETRY禁止
+    if (this.gameOver) {
+      if (performance.now() < this.retryUnlockTime) {
+        return;
+      }
     }
+
+    // START / RETRY / REPLAY
+    this.startGame();
   },
 
   startGame: function() {
