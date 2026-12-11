@@ -25,9 +25,8 @@ const ASSETS = {
     face1: "../common/face1.png",
     face2: "../common/face2.png",
   }, SONG_DATA.images),
-  sound: {
-    music: SONG_DATA.music,
-  },
+  // 音楽はHTMLAudioElementで読み込むため、phina.jsには登録しない。
+  sound: {},
 };
 
 const VISUAL_EVENTS = SONG_DATA.visualEvents;
@@ -49,7 +48,13 @@ phina.define("MainScene", {
     this.paused = false;
     this.pauseStartTime = 0;
     this.pausedAtMs = 0;
-    this.startTime = 0;
+    // 完成音源はWeb AudioではなくHTML Audioで再生する。
+    this.music = new Audio(SONG_DATA.music);
+    this.music.preload = "auto";
+    this.music.loop = false;
+    this.music.onended = function() {
+      if (this.playing && !this.gameOver) this.clearGame();
+    }.bind(this);
     this.nextVisualIndex = 0;
     this.nextNoteIndex = 0;
     this.noteSprites = [];
@@ -195,9 +200,9 @@ phina.define("MainScene", {
     }).addChildTo(this).setPosition(320, 835);
 
     this.backButton.onpush = function() {
-      SoundManager.stopMusic();
+      this.stopMusicAudio();
       window.location.href = "../";
-    };
+    }.bind(this);
 
   },
 
@@ -221,12 +226,22 @@ phina.define("MainScene", {
     this.startGame();
   },
 
+  // 音楽の実再生位置を唯一のゲーム時計にする。
+  getMusicTimeMs: function() {
+    const sec = this.music.currentTime;
+    return Number.isFinite(sec) ? Math.max(0, sec * 1000) : 0;
+  },
+
+  stopMusicAudio: function() {
+    this.music.pause();
+    // 再生終了後も含め、次のSTARTは必ず曲頭から始める。
+    try { this.music.currentTime = 0; } catch (error) {}
+  },
+
   startGame: function() {
     if (this.playing) return;
 
-    // SoundManager.play("scratch1");
-
-    SoundManager.stopMusic();
+    this.stopMusicAudio();
     this.clearVisuals();
     this.clearNotes();
 
@@ -238,7 +253,6 @@ phina.define("MainScene", {
     this.pausedAtMs = 0;
     // this.pauseButton.text = "PAUSE";
     this.pauseTimeLabel.text = "";
-    this.startTime = performance.now();
     this.nextVisualIndex = 0;
     this.nextNoteIndex = 0;
     this.lastFaceBeat = -1;
@@ -250,22 +264,18 @@ phina.define("MainScene", {
     this.faceClosed.y = FACE_BASE_Y;
     this.faceOpen.y = FACE_BASE_Y;
 
-    const music = SoundManager.playMusic("music", 0, false);
-
-    // phina.asset.Soundは再生完了時にendedイベントを発火する。
-    // 曲が自然終了した場合だけクリア扱いにする。
-    if (music && music.one) {
-      music.one("ended", function() {
-        if (this.playing && !this.gameOver && !this.paused) {
-          this.clearGame();
-        }
-      }.bind(this));
-    } else if (music && music.on) {
-      // one()が無い環境向け。
-      music.on("ended", function() {
-        if (this.playing && !this.gameOver && !this.paused) {
-          this.clearGame();
-        }
+    // ユーザーのSTART操作から直接play()を呼び出す（iOSの再生制限対策）。
+    // 第2段階: ノーツ・画像・判定はmusic.currentTimeを参照する。
+    const playRequest = this.music.play();
+    if (playRequest && typeof playRequest.catch === "function") {
+      playRequest.catch(function(error) {
+        // 非同期の拒否がRETRY後に到着しても、新しい再生を壊さない。
+        if (!this.playing || this.music.paused === false) return;
+        console.error("HTML Audio playback failed:", error);
+        this.playing = false;
+        this.stopMouthTalk();
+        this.hitButton.text = "START";
+        this.messageLabel.text = "音声を再生できません。再度STARTしてください";
       }.bind(this));
     }
   },
@@ -281,7 +291,7 @@ phina.define("MainScene", {
 
     if (!this.playing) return;
 
-    const elapsedMs = performance.now() - this.startTime;
+    const elapsedMs = this.getMusicTimeMs();
     const elapsedSec = elapsedMs / 1000;
 
     this.updateFaceBeat(elapsedMs);
@@ -298,25 +308,29 @@ phina.define("MainScene", {
     if (!this.paused) {
       this.paused = true;
       this.pauseStartTime = performance.now();
-      this.pausedAtMs = this.pauseStartTime - this.startTime;
+      this.pausedAtMs = this.getMusicTimeMs();
       this.stopMouthTalk();
 
-      SoundManager.pauseMusic();
+      this.music.pause();
 
       const sec = this.pausedAtMs / 1000;
       // this.pauseButton.text = "RESUME";
       this.pauseTimeLabel.text = sec.toFixed(3) + " sec";
       console.log("PAUSE time: " + sec.toFixed(3) + " sec");
     } else {
-      const resumeTime = performance.now();
-      const pauseDuration = resumeTime - this.pauseStartTime;
-
-      // 一時停止していた実時間をstartTimeへ加算し、
-      // VISUAL_EVENTS / NOTE_TIMESのゲーム時刻を停止地点から再開する。
-      this.startTime += pauseDuration;
+      // HTML AudioのcurrentTimeは一時停止中も保持される。
+      // performance.now()の開始時刻を補正する必要はない。
       this.paused = false;
 
-      SoundManager.resumeMusic();
+      const resumeRequest = this.music.play();
+      if (resumeRequest && typeof resumeRequest.catch === "function") {
+        resumeRequest.catch(function(error) {
+          console.error("HTML Audio resume failed:", error);
+          // 再開に失敗した場合はゲーム時計も止める。
+          this.paused = true;
+          this.pauseStartTime = performance.now();
+        }.bind(this));
+      }
 
       // this.pauseButton.text = "PAUSE";
       this.pauseTimeLabel.text = "";
@@ -414,7 +428,7 @@ phina.define("MainScene", {
   tryHit: function() {
     if (!this.playing || this.gameOver) return;
 
-    const elapsedMs = performance.now() - this.startTime;
+    const elapsedMs = this.getMusicTimeMs();
     if (this.noteSprites.length === 0) {
       this.endGame("早すぎ！", null);
       return;
@@ -520,7 +534,7 @@ phina.define("MainScene", {
     this.pauseTimeLabel.text = "";
     this.stopMouthTalk();
 
-    // SoundManager側では自然終了済みなので、ここではstopMusic()しない。
+    // HTML Audioのendedイベントから呼ばれるため、ここで停止し直さない。
     this.clearNotes();
     this.messageLabel.text = "クリア！";
     this.hitButton.text = "RETRY";
@@ -539,7 +553,7 @@ phina.define("MainScene", {
     // this.pauseButton.text = "PAUSE";
     this.pauseTimeLabel.text = "";
     this.stopMouthTalk();
-    SoundManager.stopMusic();
+    this.stopMusicAudio();
 
     // GAME OVER時はノーツを消さない。
     // 原因になったノーツだけ赤色にして、どこで失敗したか残す。
