@@ -39,7 +39,7 @@ phina.define("MainScene", {
     this.superInit({
       width: SCREEN_WIDTH,
       height: SCREEN_HEIGHT,
-      backgroundColor: "#fff",
+      backgroundColor: "#ecf0f1",
     });
 
     this.playing = false;
@@ -104,7 +104,7 @@ phina.define("MainScene", {
       height: 120,
       // fill: "#262a30",
       // stroke: "#60656d",
-      fill: "#fff",
+      fill: "#2c3e50",
       stroke: "#000",
       strokeWidth: 3,
       cornerRadius: 18,
@@ -135,10 +135,10 @@ phina.define("MainScene", {
       fontSize: 31,
       // fill: "#c74636",
       // stroke: "#7e291f",
-      fill: "#fff",
+      fill: "#e67e22",
       stroke: "#000",
       strokeWidth: 10,
-      fontColor: "black",
+      fontColor: "white",
       cornerRadius: 70,
     }).addChildTo(this).setPosition(545, 700);
     // 押し始めた瞬間の役割を記録する。
@@ -380,8 +380,8 @@ phina.define("MainScene", {
 
       const note = CircleShape({
         radius: 25,
-        fill: "#f4d35e",
-        stroke: "#fff3b0",
+        fill: "#d35400",
+        stroke: "#fff",
         strokeWidth: 4,
       }).addChildTo(this).setPosition(NOTE_START_X, 700);
 
