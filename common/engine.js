@@ -481,6 +481,10 @@ phina.define("MainScene", {
       // this.judgeCircle.tweener.clear()
       //   .to({ scaleX: 1.24, scaleY: 1.24 }, 70)00
       //   .to({ scaleX: 1, scaleY: 1 }, 90);
+      this.visualLayer.setPosition(0, 0)
+        .tweener.clear()
+        .by({ y: -10 }, 10)
+        .by({ y: 10 }, 300);
     } else {
       this.endGame("タイミングミス！", nearest);
     }
