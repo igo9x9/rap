@@ -24,6 +24,10 @@ const ASSETS = {
   image: Object.assign({
     face1: "../common/face1.png",
     face2: "../common/face2.png",
+    button: "../common/button.png",
+    load: "../common/load.png",
+    mark: "../common/mark.png",
+    backbutton: "../common/backbutton.png",
   }, SONG_DATA.images),
   // 音楽はHTMLAudioElementで読み込むため、phina.jsには登録しない。
   sound: {},
@@ -99,47 +103,60 @@ phina.define("MainScene", {
     this.faceOpen.visible = false;
 
     // 下部中央: 判定ラインとノーツ通路。
-    RectangleShape({
-      width: 300,
-      height: 120,
-      // fill: "#262a30",
-      // stroke: "#60656d",
-      fill: "#2c3e50",
-      stroke: "#000",
-      strokeWidth: 3,
-      cornerRadius: 18,
-    }).addChildTo(this).setPosition(335, 700);
+    // RectangleShape({
+    //   width: 300,
+    //   height: 120,
+    //   // fill: "#262a30",
+    //   // stroke: "#60656d",
+    //   fill: "#2c3e50",
+    //   stroke: "#000",
+    //   strokeWidth: 3,
+    //   cornerRadius: 18,
+    // }).addChildTo(this).setPosition(335, 700);
 
-    this.judgeCircle = CircleShape({
-      radius: 34,
-      // fill: "#353a42",
-      // stroke: "#f4d35e",
-      fill: "#fff",
-      stroke: "#000",
-      strokeWidth: 3,
-    }).addChildTo(this).setPosition(JUDGE_X, 700);
+    Sprite("load").setSize(300, 120).addChildTo(this).setPosition(335, 700);
 
-    Label({
-      text: "HIT",
-      fontSize: 18,
-      fontWeight: "bold",
-      // fill: "#f4d35e",
-      fill: "#000",
-    }).addChildTo(this).setPosition(JUDGE_X, 700);
+    // this.judgeCircle = CircleShape({
+    //   radius: 34,
+    //   // fill: "#353a42",
+    //   // stroke: "#f4d35e",
+    //   fill: "transparent",
+    //   stroke: "#fff",
+    //   strokeWidth: 3,
+    // }).addChildTo(this).setPosition(JUDGE_X, 700);
+
+    Sprite("mark").addChildTo(this).setPosition(JUDGE_X, 700);
+
+    // Label({
+    //   text: "HIT",
+    //   fontSize: 18,
+    //   fontWeight: "bold",
+    //   // fill: "#f4d35e",
+    //   fill: "#fff",
+    // }).addChildTo(this).setPosition(JUDGE_X, 700);
 
     // 下部右: 唯一の入力ボタン。
-    this.hitButton = Button({
+    // this.hitButton = Button({
+    //   text: "START",
+    //   width: 140,
+    //   height: 140,
+    //   fontSize: 31,
+    //   // fill: "#c74636",
+    //   // stroke: "#7e291f",
+    //   fill: "#e67e22",
+    //   stroke: "#000",
+    //   strokeWidth: 10,
+    //   fontColor: "white",
+    //   cornerRadius: 70,
+    // }).addChildTo(this).setPosition(545, 700);
+    this.hitButton = Sprite("button")
+    .setSize(120, 120)
+    .addChildTo(this).setPosition(545, 700).setInteractive(true);
+    this.hitButtonLabel = Label({
       text: "START",
-      width: 140,
-      height: 140,
-      fontSize: 31,
-      // fill: "#c74636",
-      // stroke: "#7e291f",
-      fill: "#e67e22",
-      stroke: "#000",
-      strokeWidth: 10,
-      fontColor: "white",
-      cornerRadius: 70,
+      fontSize: 28,
+      fontWeight: "bold",
+      fill: "#000"
     }).addChildTo(this).setPosition(545, 700);
     // 押し始めた瞬間の役割を記録する。
     // PUSH中にGAME OVERへ遷移しても、その同じクリックをRETRYとして扱わない。
@@ -187,19 +204,27 @@ phina.define("MainScene", {
     }).addChildTo(this).setPosition(450, 30);
 
     // 曲選択へ戻る。ゲーム操作部やXの下部UIと干渉しないよう右上寄りの隙間に配置。
-    this.backButton = Button({
+    // this.backButton = Button({
+    //   text: "曲選択",
+    //   width: 105,
+    //   height: 42,
+    //   fontSize: 18,
+    //   fill: "#fff",
+    //   stroke: "#000",
+    //   strokeWidth: 3,
+    //   fontColor: "black",
+    //   cornerRadius: 10,
+    // }).addChildTo(this).setPosition(320, 835);
+
+    this.backButton = Sprite("backbutton")
+    .addChildTo(this).setPosition(320, 835).setInteractive(true);
+
+    Label({
       text: "曲選択",
-      width: 105,
-      height: 42,
       fontSize: 18,
-      fill: "#fff",
-      stroke: "#000",
-      strokeWidth: 3,
-      fontColor: "black",
-      cornerRadius: 10,
     }).addChildTo(this).setPosition(320, 835);
 
-    this.backButton.onpush = function() {
+    this.backButton.onpointstart = function() {
       this.stopMusicAudio();
       window.location.href = "../";
     }.bind(this);
@@ -257,7 +282,7 @@ phina.define("MainScene", {
     this.nextNoteIndex = 0;
     this.lastFaceBeat = -1;
     this.messageLabel.text = "タイミングよくボタンを押そう";
-    this.hitButton.text = "PUSH";
+    this.hitButtonLabel.text = "PUSH";
     this.hitButton.alpha = 1;
     this.mainButtonPressMode = "push";
     this.stopMouthTalk();
@@ -274,7 +299,7 @@ phina.define("MainScene", {
         console.error("HTML Audio playback failed:", error);
         this.playing = false;
         this.stopMouthTalk();
-        this.hitButton.text = "START";
+        this.hitButtonLabel.text = "START";
         this.messageLabel.text = "音声を再生できません。再度STARTしてください";
       }.bind(this));
     }
@@ -380,8 +405,8 @@ phina.define("MainScene", {
 
       const note = CircleShape({
         radius: 25,
-        fill: "#d35400",
-        stroke: "#fff",
+        fill: "#ffff00",
+        stroke: "#000",
         strokeWidth: 4,
       }).addChildTo(this).setPosition(NOTE_START_X, 700);
 
@@ -453,9 +478,9 @@ phina.define("MainScene", {
       this.showHitRipple();
       this.startMouthTalk(elapsedMs);
       this.messageLabel.text = "GOOD!";
-      this.judgeCircle.tweener.clear()
-        .to({ scaleX: 1.24, scaleY: 1.24 }, 70)
-        .to({ scaleX: 1, scaleY: 1 }, 90);
+      // this.judgeCircle.tweener.clear()
+      //   .to({ scaleX: 1.24, scaleY: 1.24 }, 70)00
+      //   .to({ scaleX: 1, scaleY: 1 }, 90);
     } else {
       this.endGame("タイミングミス！", nearest);
     }
@@ -537,7 +562,7 @@ phina.define("MainScene", {
     // HTML Audioのendedイベントから呼ばれるため、ここで停止し直さない。
     this.clearNotes();
     this.messageLabel.text = "クリア！";
-    this.hitButton.text = "RETRY";
+    this.hitButtonLabel.text = "RETRY";
     this.hitButton.alpha = 1;
     this.mainButtonPressMode = "start";
   },
@@ -565,7 +590,7 @@ phina.define("MainScene", {
     }
 
     this.messageLabel.text = "GAME OVER  " + reason;
-    this.hitButton.text = "RETRY";
+    this.hitButtonLabel.text = "RETRY";
     this.hitButton.alpha = 1;
   },
 
