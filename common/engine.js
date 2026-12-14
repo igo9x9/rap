@@ -76,7 +76,7 @@ phina.define("MainScene", {
     this.visualBackground = RectangleShape({
       width: 620,
       height: 580,
-      fill: "#f2ead8",
+      fill: "transparent",
       // stroke: "#555555",
       strokeWidth: 0,
     }).addChildTo(this).setPosition(320, 300);
