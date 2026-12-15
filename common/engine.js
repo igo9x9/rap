@@ -16,7 +16,8 @@ const RETRY_LOCK_MS = 1000;
 const BPM = SONG_DATA.bpm || 100;
 const BEAT_MS = 60000 / BPM;
 const FACE_BASE_Y = 700;
-const FACE_BOUNCE_Y = 8;
+const FACE_BOUNCE_Y_HIGHT = 30;
+const FACE_BOUNCE_Y_LOW = 8;
 const FACE_BOUNCE_UP_MS = 90;
 const FACE_BOUNCE_DOWN_MS = 150;
 
@@ -71,6 +72,9 @@ phina.define("MainScene", {
     this.nextMouthChangeMs = 0;
     this.retryUnlockTime = 0;
     this.lastFaceBeat = -1;
+    
+    this.face_bounce_y = FACE_BOUNCE_Y_LOW;
+
 
     // 上部の学習表示領域。
     // 背景を先に作り、その後にvisualLayerを作る。
@@ -294,6 +298,8 @@ phina.define("MainScene", {
     this.faceClosed.y = FACE_BASE_Y;
     this.faceOpen.y = FACE_BASE_Y;
 
+    this.face_bounce_y = FACE_BOUNCE_Y_LOW;
+
     // ユーザーのSTART操作から直接play()を呼び出す（iOSの再生制限対策）。
     // 第2段階: ノーツ・画像・判定はmusic.currentTimeを参照する。
     const playRequest = this.music.play();
@@ -513,9 +519,11 @@ phina.define("MainScene", {
       this.showHitRipple();
       if (nearestDiff <= PERFECT_WINDOW_MS) {
         this.perfectCount++;
+        this.face_bounce_y = FACE_BOUNCE_Y_HIGHT;
         this.showJudgement("PERFECT!", "#e4ae17");
       } else {
         this.goodCount++;
+        this.face_bounce_y = FACE_BOUNCE_Y_LOW;
         this.showJudgement("GOOD!", "#ffffff");
       }
       // this.judgeCircle.tweener.clear()
@@ -535,12 +543,14 @@ phina.define("MainScene", {
     if (beat === this.lastFaceBeat) return;
     this.lastFaceBeat = beat;
 
+    const self = this;
+
     // 口閉じ・口開きの2枚を同時に8pxだけ上下させる。
     [this.faceClosed, this.faceOpen].forEach(function(face) {
       face.y = FACE_BASE_Y;
       face.tweener.clear()
-        .to({ y: FACE_BASE_Y - FACE_BOUNCE_Y }, FACE_BOUNCE_UP_MS, "easeOutQuad")
-        .to({ y: FACE_BASE_Y }, FACE_BOUNCE_DOWN_MS, "easeInQuad");
+        .to({ y: FACE_BASE_Y - self.face_bounce_y }, FACE_BOUNCE_UP_MS, "easeOutQuad")
+        .to({ y: FACE_BASE_Y }, self.face_bounce_y, "easeInQuad");
     });
   },
 
