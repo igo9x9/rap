@@ -4,9 +4,9 @@ const SCREEN_WIDTH = 640;
 const SCREEN_HEIGHT = 960;
 const NOTE_TRAVEL_MS = SONG_DATA.noteTravelMs || 1800;
 const HIT_WINDOW_MS = SONG_DATA.hitWindowMs || 230;
+const PERFECT_WINDOW_MS = Math.min(120, HIT_WINDOW_MS);
 const NOTE_START_X = 500;
 const JUDGE_X = 282;
-// const MOUTH_TALK_MS = SONG_DATA.mouthTalkMs || 750;
 const MOUTH_TALK_MS = SONG_DATA.mouthTalkMs || 1100;
 const MOUTH_OPEN_MIN_MS = 70;
 const MOUTH_OPEN_MAX_MS = 140;
@@ -62,6 +62,9 @@ phina.define("MainScene", {
     this.nextVisualIndex = 0;
     this.nextNoteIndex = 0;
     this.noteSprites = [];
+    this.perfectCount = 0;
+    this.goodCount = 0;
+    this.judgementLabels = [];
     this.mouthTalking = false;
     this.mouthOpen = false;
     this.mouthTalkEndMs = 0;
@@ -269,7 +272,9 @@ phina.define("MainScene", {
     this.stopMusicAudio();
     this.clearVisuals();
     this.clearNotes();
-
+    this.clearJudgementLabels();
+    this.perfectCount = 0;
+    this.goodCount = 0;
     this.playing = true;
     this.gameOver = false;
     this.cleared = false;
@@ -450,6 +455,36 @@ phina.define("MainScene", {
       .call(function() { ring.remove(); });
   },
 
+  showJudgement: function(text, color) {
+    const label = Label({
+      text: text,
+      fontSize: 31,
+      fontWeight: "bold",
+      fill: color,
+      stroke: "#222222",
+      strokeWidth: 4,
+    }).addChildTo(this).setPosition(JUDGE_X, 620);
+    label.alpha = 0;
+    label.scaleX = 0.9;
+    label.scaleY = 0.9;
+    this.judgementLabels.push(label);
+    label.tweener
+      .to({ alpha: 1, scaleX: 1, scaleY: 1, y: 608 }, 150, "easeOutQuad")
+      .to({ alpha: 0, y: 600 }, 450, "easeOutQuad")
+      .call(function() {
+        label.remove();
+        this.judgementLabels = this.judgementLabels.filter(function(item) {
+          return item !== label;
+        });
+      }.bind(this));
+  },
+  clearJudgementLabels: function() {
+    this.judgementLabels.forEach(function(label) {
+      label.tweener.clear();
+      label.remove();
+    });
+    this.judgementLabels = [];
+  },
   tryHit: function() {
     if (!this.playing || this.gameOver) return;
 
@@ -476,8 +511,13 @@ phina.define("MainScene", {
         return note !== nearest;
       });
       this.showHitRipple();
-      this.startMouthTalk(elapsedMs);
-      this.messageLabel.text = "GOOD!";
+      if (nearestDiff <= PERFECT_WINDOW_MS) {
+        this.perfectCount++;
+        this.showJudgement("PERFECT!", "#e4ae17");
+      } else {
+        this.goodCount++;
+        this.showJudgement("GOOD!", "#ffffff");
+      }
       // this.judgeCircle.tweener.clear()
       //   .to({ scaleX: 1.24, scaleY: 1.24 }, 70)00
       //   .to({ scaleX: 1, scaleY: 1 }, 90);
@@ -565,7 +605,8 @@ phina.define("MainScene", {
 
     // HTML Audioのendedイベントから呼ばれるため、ここで停止し直さない。
     this.clearNotes();
-    this.messageLabel.text = "クリア！";
+    this.clearJudgementLabels();
+    this.messageLabel.text = "クリア！ PERFECT: " + this.perfectCount + "  GOOD: " + this.goodCount;
     this.hitButtonLabel.text = "RETRY";
     this.hitButton.alpha = 1;
     this.mainButtonPressMode = "start";
@@ -582,6 +623,7 @@ phina.define("MainScene", {
     // this.pauseButton.text = "PAUSE";
     this.pauseTimeLabel.text = "";
     this.stopMouthTalk();
+    this.clearJudgementLabels();
     this.stopMusicAudio();
 
     // GAME OVER時はノーツを消さない。
