@@ -31,7 +31,10 @@ const ASSETS = {
     backbutton: "../common/backbutton.png",
   }, SONG_DATA.images),
   // 音楽はHTMLAudioElementで読み込むため、phina.jsには登録しない。
-  sound: {},
+  sound: {
+    yeah: "../common/yeah.mp3",
+    gameover: "../common/gameover.mp3",
+  },
 };
 
 const VISUAL_EVENTS = SONG_DATA.visualEvents;
@@ -620,6 +623,8 @@ phina.define("MainScene", {
     this.hitButtonLabel.text = "RETRY";
     this.hitButton.alpha = 1;
     this.mainButtonPressMode = "start";
+
+    SoundManager.play("yeah");
   },
 
   endGame: function(reason, missedNote) {
@@ -648,6 +653,8 @@ phina.define("MainScene", {
     this.messageLabel.text = "GAME OVER  " + reason;
     this.hitButtonLabel.text = "RETRY";
     this.hitButton.alpha = 1;
+
+    SoundManager.play("gameover");
   },
 
   clearNotes: function() {
